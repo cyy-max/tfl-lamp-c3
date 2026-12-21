@@ -1,0 +1,36 @@
+name: Build TflLamp firmware
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PlatformIO and esptool
+        run: pip install --upgrade platformio esptool
+      - name: Build firmware
+        run: pio run
+      - name: Create app-only and merged images
+        run: |
+          cp .pio/build/esp32-c3/firmware.bin TflLamp_APP.bin
+          python -m esptool --chip esp32c3 merge_bin \
+            -o TflLamp_USB.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 4MB \
+            0x0 .pio/build/esp32-c3/bootloader.bin \
+            0x8000 .pio/build/esp32-c3/partitions.bin \
+            0xe000 $HOME/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
+            0x10000 .pio/build/esp32-c3/firmware.bin >/dev/null 2>&1
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfl-lamp-firmware
+          path: |
+            TflLamp_APP.bin
+            TflLamp_USB.bin
