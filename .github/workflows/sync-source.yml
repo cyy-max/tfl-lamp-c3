@@ -1,0 +1,22 @@
+name: sync-source
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  sync:
+    if: startsWith(github.event.head_commit.message, '[sync]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact main.cpp
+        run: curl -fL --retry 3 -o main.cpp "https://aka.doubaocdn.com/s/jkUSzpCJ18"
+      - name: Commit
+        run: |
+          git config user.name "cyy-max"
+          git config user.email "73413110+cyy-max@users.noreply.github.com"
+          if git diff --quiet; then echo "no change"; exit 0; fi
+          git add main.cpp
+          git commit -m "[sync] 同步 TflLamp 最新 main.cpp（仅黄灯末3秒加速 + OTA 提速）"
+          git push
